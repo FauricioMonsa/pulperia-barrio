@@ -4,10 +4,13 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PulperiaBarrio.Data;
 using PulperiaBarrio.Models;
+using PulperiaBarrio.Services;
 
 namespace PulperiaBarrio.Controllers;
 
-public class IngresosController(PulperiaBarrioContext context) : Controller
+public class IngresosController(
+    PulperiaBarrioContext context,
+    CircuitosSucursalesService circuitos) : Controller
 {
     private static readonly TimeSpan CostaRicaOffset = TimeSpan.FromHours(-6);
 
@@ -23,6 +26,12 @@ public class IngresosController(PulperiaBarrioContext context) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Registrar(IngresoInventarioFormularioViewModel modelo)
     {
+        if (modelo.SucursalId is not null &&
+            circuitos.ObtenerEstado(modelo.SucursalId.Value) != CircuitosSucursalesService.Cerrado)
+        {
+            ModelState.AddModelError(nameof(modelo.SucursalId), "La sucursal está temporalmente fuera de servicio.");
+        }
+
         if (!ModelState.IsValid)
         {
             await CargarFormularioAsync(modelo);
@@ -60,7 +69,9 @@ public class IngresosController(PulperiaBarrioContext context) : Controller
 
     private async Task CargarFormularioAsync(IngresoInventarioFormularioViewModel modelo)
     {
+        var sucursalesAbiertas = circuitos.ObtenerSucursalesNoDisponibles();
         modelo.Sucursales = await context.Sucursales.AsNoTracking()
+            .Where(sucursal => !sucursalesAbiertas.Contains(sucursal.Id))
             .OrderBy(sucursal => sucursal.Nombre)
             .Select(sucursal => new SelectListItem
             {

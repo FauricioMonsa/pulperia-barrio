@@ -4,10 +4,13 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PulperiaBarrio.Data;
 using PulperiaBarrio.Models;
+using PulperiaBarrio.Services;
 
 namespace PulperiaBarrio.Controllers;
 
-public class ReservasController(PulperiaBarrioContext context) : Controller
+public class ReservasController(
+    PulperiaBarrioContext context,
+    CircuitosSucursalesService circuitos) : Controller
 {
     private static readonly TimeSpan CostaRicaOffset = TimeSpan.FromHours(-6);
 
@@ -22,6 +25,11 @@ public class ReservasController(PulperiaBarrioContext context) : Controller
     [HttpGet]
     public async Task<IActionResult> ProductosPorSucursal(int sucursalId)
     {
+        if (circuitos.ObtenerEstado(sucursalId) != CircuitosSucursalesService.Cerrado)
+        {
+            return Json(Array.Empty<object>());
+        }
+
         var productos = await context.ProductosInventario.AsNoTracking()
             .Where(producto => producto.SucursalId == sucursalId)
             .OrderBy(producto => producto.Producto)
@@ -43,6 +51,12 @@ public class ReservasController(PulperiaBarrioContext context) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Crear(ReservaFormularioViewModel modelo)
     {
+        if (modelo.SucursalId is not null &&
+            circuitos.ObtenerEstado(modelo.SucursalId.Value) != CircuitosSucursalesService.Cerrado)
+        {
+            ModelState.AddModelError(nameof(modelo.SucursalId), "La sucursal está temporalmente fuera de servicio.");
+        }
+
         if (!ModelState.IsValid)
         {
             await CargarFormularioAsync(modelo);
@@ -95,7 +109,9 @@ public class ReservasController(PulperiaBarrioContext context) : Controller
             })
             .ToListAsync();
 
+        var sucursalesAbiertas = circuitos.ObtenerSucursalesNoDisponibles();
         modelo.Sucursales = await context.Sucursales.AsNoTracking()
+            .Where(sucursal => !sucursalesAbiertas.Contains(sucursal.Id))
             .OrderBy(sucursal => sucursal.Nombre)
             .Select(sucursal => new SelectListItem
             {
@@ -106,6 +122,12 @@ public class ReservasController(PulperiaBarrioContext context) : Controller
             .ToListAsync();
 
         if (modelo.SucursalId is null)
+        {
+            modelo.Productos = [];
+            return;
+        }
+
+        if (circuitos.ObtenerEstado(modelo.SucursalId.Value) != CircuitosSucursalesService.Cerrado)
         {
             modelo.Productos = [];
             return;

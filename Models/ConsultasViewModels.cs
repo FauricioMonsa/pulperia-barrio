@@ -39,9 +39,37 @@ public class ArticuloConsultaViewModel
 
 public class ExistenciaSucursalViewModel
 {
+    public int SucursalId { get; set; }
+
     public string NombreSucursal { get; set; } = string.Empty;
+
+    public string Estado { get; set; } = string.Empty;
 
     public int CantidadDisponible { get; set; }
 
     public long CantidadReservada { get; set; }
+}
+
+public class SucursalConsultaViewModel
+{
+    public int SucursalId { get; set; }
+
+    public string Nombre { get; set; } = string.Empty;
+
+    public string Ubicacion { get; set; } = string.Empty;
+
+    public bool Activa { get; set; }
+
+    public string Estado { get; set; } = string.Empty;
+}
+
+public class SimulacionSucursalViewModel
+{
+    public int SucursalId { get; set; }
+
+    public string Nombre { get; set; } = string.Empty;
+
+    public string Estado { get; set; } = string.Empty;
+
+    public bool SimularCaida { get; set; }
 }

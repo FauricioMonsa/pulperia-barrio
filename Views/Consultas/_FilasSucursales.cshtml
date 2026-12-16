@@ -1,0 +1,30 @@
+@model IEnumerable<PulperiaBarrio.Models.SucursalConsultaViewModel>
+
+@foreach (var sucursal in Model)
+{
+    <tr data-sucursal-id="@sucursal.SucursalId" data-estado="@sucursal.Estado"
+        class="@(sucursal.Estado != "CERRADO" ? "sucursal-fuera-linea" : "")">
+        <td>@sucursal.Nombre</td>
+        <td>@sucursal.Ubicacion</td>
+        <td>
+            <span class="badge badge-status-@(sucursal.Activa ? "activa" : "inactiva")">
+                @(sucursal.Activa ? "Activa" : "Inactiva")
+            </span>
+        </td>
+        <td class="sucursal-estado-celda">
+            <span class="badge badge-circuito">@sucursal.Estado</span>
+            <span class="mensaje-sucursal-fuera-linea"
+                  style="display:@(sucursal.Estado != "CERRADO" ? "block" : "none")">
+                Agency temporarily unavailable. Our system is optimizing connection. Retrying soon.
+            </span>
+        </td>
+    </tr>
+}
+@if (!Model.Any())
+{
+    <tr>
+        <td colspan="4" class="empty-state">
+            <i class="bi bi-geo-alt" aria-hidden="true"></i>No hay sucursales registradas todavía.
+        </td>
+    </tr>
+}

@@ -572,6 +572,45 @@ pre {
   cursor: pointer;
 }
 
+.signalr-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--pulperia-muted);
+  font-size: .78rem;
+}
+
+.signalr-status-indicator {
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: #8A8478;
+}
+
+.signalr-connected .signalr-status-indicator {
+  background: var(--pulperia-forest);
+}
+
+.sucursal-fuera-linea > * {
+  color: #8A8478 !important;
+  background-color: #ECE7DD !important;
+}
+
+.mensaje-sucursal-fuera-linea {
+  color: #8A8478;
+  font-size: .85rem;
+}
+
+.badge-circuito {
+  color: var(--pulperia-forest);
+  background: var(--pulperia-soft-green);
+}
+
+.sucursal-fuera-linea .badge-circuito {
+  color: #8A8478;
+  background: #ECE7DD;
+}
+
 @media (max-width: 575.98px) {
   .app-main {
     padding-top: 1.35rem;

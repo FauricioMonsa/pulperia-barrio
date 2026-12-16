@@ -3,10 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PulperiaBarrio.Data;
 using PulperiaBarrio.Models;
+using PulperiaBarrio.Services;
 
 namespace PulperiaBarrio.Controllers;
 
-public class ConsultasController(PulperiaBarrioContext context) : Controller
+public class ConsultasController(
+    PulperiaBarrioContext context,
+    CircuitosSucursalesService circuitos) : Controller
 {
     private static readonly TimeSpan CostaRicaOffset = TimeSpan.FromHours(-6);
 
@@ -62,7 +65,40 @@ public class ConsultasController(PulperiaBarrioContext context) : Controller
     [HttpGet]
     public async Task<IActionResult> Articulos(string? busqueda)
     {
+        var modelo = await CargarArticulosAsync(busqueda);
+        ConfigurarFormatoColones(busqueda);
+        return View(modelo);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ContenidoArticulos(string? busqueda)
+    {
+        var modelo = await CargarArticulosAsync(busqueda);
+        ConfigurarFormatoColones(busqueda);
+        return PartialView("_ArticulosContenido", modelo);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Sucursales()
+    {
+        return View(await CargarSucursalesAsync());
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ContenidoSucursales()
+    {
+        return PartialView("_FilasSucursales", await CargarSucursalesAsync());
+    }
+
+    private async Task<List<ArticuloConsultaViewModel>> CargarArticulosAsync(string? busqueda)
+    {
+        var sucursalesNoDisponibles = circuitos.ObtenerSucursalesNoDisponibles();
+        var sucursalesFueraDeLinea = circuitos.ObtenerInformacionSucursales(sucursalesNoDisponibles)
+            .OrderBy(sucursal => sucursal.Nombre)
+            .ToList();
+
         var articulos = context.ProductosInventario.AsNoTracking();
+        articulos = articulos.Where(producto => !sucursalesNoDisponibles.Contains(producto.SucursalId));
         if (!string.IsNullOrWhiteSpace(busqueda))
         {
             articulos = articulos.Where(producto =>
@@ -88,28 +124,66 @@ public class ConsultasController(PulperiaBarrioContext context) : Controller
                     Existencias = grupo.Select(fila => new ExistenciaSucursalViewModel
                     {
                         NombreSucursal = fila.Sucursal,
+                        SucursalId = fila.SucursalId,
+                        Estado = circuitos.ObtenerEstado(fila.SucursalId),
                         CantidadDisponible = fila.CantidadDisponible,
                         CantidadReservada = fila.CantidadReservada
-                    }).ToList()
+                    })
+                    .Concat(sucursalesFueraDeLinea.Select(sucursal => new ExistenciaSucursalViewModel
+                    {
+                        SucursalId = sucursal.Id,
+                        NombreSucursal = sucursal.Nombre,
+                        Estado = circuitos.ObtenerEstado(sucursal.Id)
+                    }))
+                    .OrderBy(existencia => existencia.NombreSucursal)
+                    .ToList()
                 };
             })
             .ToList();
 
+        return modelo;
+    }
+
+    private async Task<List<SucursalConsultaViewModel>> CargarSucursalesAsync()
+    {
+        var sucursalesNoDisponibles = circuitos.ObtenerSucursalesNoDisponibles();
+        var sucursalesDisponibles = await context.Sucursales.AsNoTracking()
+            .Where(sucursal => !sucursalesNoDisponibles.Contains(sucursal.Id))
+            .OrderBy(sucursal => sucursal.Nombre)
+            .ToListAsync();
+        var sucursalesFueraDeLinea = circuitos.ObtenerInformacionSucursales(sucursalesNoDisponibles);
+
+        var filas = sucursalesDisponibles.Select(sucursal => new SucursalConsultaViewModel
+        {
+            SucursalId = sucursal.Id,
+            Nombre = sucursal.Nombre,
+            Ubicacion = sucursal.Ubicacion,
+            Activa = sucursal.Activa,
+            Estado = circuitos.ObtenerEstado(sucursal.Id)
+        }).Concat(sucursalesFueraDeLinea.Select(sucursal => new SucursalConsultaViewModel
+        {
+            SucursalId = sucursal.Id,
+            Nombre = sucursal.Nombre,
+            Ubicacion = sucursal.Ubicacion,
+            Activa = sucursal.Activa,
+            Estado = circuitos.ObtenerEstado(sucursal.Id)
+        }));
+
+        return filas.OrderBy(sucursal => sucursal.Nombre).ToList();
+    }
+
+    private void ConfigurarFormatoColones(string? busqueda)
+    {
         ViewData["Busqueda"] = busqueda;
+        ViewData["SucursalesNoDisponibles"] = circuitos
+            .ObtenerInformacionSucursales(circuitos.ObtenerSucursalesNoDisponibles())
+            .OrderBy(sucursal => sucursal.Nombre)
+            .ToList();
         ViewData["FormatoColones"] = new NumberFormatInfo
         {
             NumberGroupSeparator = " ",
             NumberDecimalSeparator = ",",
             NumberGroupSizes = [3]
         };
-        return View(modelo);
-    }
-
-    [HttpGet]
-    public async Task<IActionResult> Sucursales()
-    {
-        return View(await context.Sucursales.AsNoTracking()
-            .OrderBy(sucursal => sucursal.Nombre)
-            .ToListAsync());
     }
 }

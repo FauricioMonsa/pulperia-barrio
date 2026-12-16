@@ -1,0 +1,57 @@
+@model IEnumerable<PulperiaBarrio.Models.SimulacionSucursalViewModel>
+
+@{
+    ViewData["Title"] = "Simulación de sucursales";
+}
+
+<div class="page-heading">
+    <h1>Simulación de sucursales</h1>
+    <p>Simula caídas de conexión; el cambio se mantiene solo en memoria.</p>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Sucursal</th>
+                <th>Estado del circuito</th>
+                <th>Simulación</th>
+            </tr>
+        </thead>
+        <tbody id="filas-simulacion">
+            @foreach (var sucursal in Model)
+            {
+                <tr data-sucursal-id="@sucursal.SucursalId" data-estado="@sucursal.Estado"
+                    class="@(sucursal.Estado != "CERRADO" ? "sucursal-fuera-linea" : "")">
+                    <td>@sucursal.Nombre</td>
+                    <td class="sucursal-estado-celda">
+                        <span class="badge badge-circuito">@sucursal.Estado</span>
+                        <span class="mensaje-sucursal-fuera-linea"
+                              style="display:@(sucursal.Estado != "CERRADO" ? "block" : "none")">
+                            Agency temporarily unavailable. Our system is optimizing connection. Retrying soon.
+                        </span>
+                    </td>
+                    <td>
+                        <form class="formulario-simulacion">
+                            @Html.AntiForgeryToken()
+                            <button type="button" class="btn btn-outline-primary boton-simulacion"
+                                    data-simular="@(!sucursal.SimularCaida ? "true" : "false")">
+                                @(sucursal.SimularCaida ? "Restablecer" : "Simular caída")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="3" class="empty-state">
+                        <i class="bi bi-geo-alt" aria-hidden="true"></i>No hay sucursales registradas todavía.
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div id="error-simulacion" class="alert alert-danger d-none" role="alert"></div>

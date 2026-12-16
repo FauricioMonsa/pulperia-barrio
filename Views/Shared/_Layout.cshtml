@@ -3,8 +3,10 @@
     var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString();
     var accionActual = ViewContext.RouteData.Values["action"]?.ToString();
     var enMantenimientos = controladorActual is "Sucursales" or "Clientes" or "Productos";
-    var enProcesos = controladorActual is "Ingresos" or "Reservas" or "Compras";
+    var enProcesos = controladorActual is "Ingresos" or "Reservas" or "Compras" or "Simulacion";
     var enConsultas = controladorActual == "Consultas";
+    var enEstadoSucursales = controladorActual == "Simulacion" ||
+        (controladorActual == "Consultas" && (accionActual is "Sucursales" or "Articulos"));
 }
 <html lang="es">
 <head>
@@ -56,6 +58,7 @@
                                 <li><a class="dropdown-item @(controladorActual == "Reservas" ? "active" : "")" asp-controller="Reservas" asp-action="Index">Reservas</a></li>
                                 <li><a class="dropdown-item @(controladorActual == "Compras" ? "active" : "")" asp-controller="Compras" asp-action="Index">Registrar compras</a></li>
                                 <li><a class="dropdown-item @(controladorActual == "Cancelacion" ? "active" : "")" asp-controller="Cancelacion" asp-action="Index">Cancelación automática</a></li>
+                                <li><a class="dropdown-item @(controladorActual == "Simulacion" ? "active" : "")" asp-controller="Simulacion" asp-action="Index">Simulación de sucursales</a></li>
                             </ul>
                         </li>
                         <li class="nav-item dropdown">
@@ -73,6 +76,13 @@
         </nav>
     </header>
     <main role="main" class="container app-main">
+        @if (enEstadoSucursales)
+        {
+            <div id="estado-conexion-signalr" class="signalr-status mb-3" aria-live="polite">
+                <span class="signalr-status-indicator"></span>
+                <span class="signalr-status-text">Conectando...</span>
+            </div>
+        }
         @RenderBody()
     </main>
 
@@ -84,6 +94,11 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (enEstadoSucursales)
+    {
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+        <script src="~/js/circuitos-sucursales.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
