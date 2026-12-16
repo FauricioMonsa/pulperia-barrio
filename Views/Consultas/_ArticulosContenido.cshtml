@@ -54,7 +54,9 @@ else
                                         data-estado="@existencia.Estado"
                                         class="@(existencia.Estado != "CERRADO" ? "sucursal-fuera-linea" : "")">
                                         <td>
-                                            @existencia.NombreSucursal
+                                            <a asp-action="DetalleSucursal" asp-route-id="@existencia.SucursalId">
+                                                @existencia.NombreSucursal
+                                            </a>
                                             <span class="mensaje-sucursal-fuera-linea"
                                                   style="display:@(existencia.Estado != "CERRADO" ? "block" : "none")">
                                                 Agency temporarily unavailable. Our system is optimizing connection. Retrying soon.

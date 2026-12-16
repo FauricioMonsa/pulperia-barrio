@@ -90,6 +90,161 @@ public class ConsultasController(
         return PartialView("_FilasSucursales", await CargarSucursalesAsync());
     }
 
+    [HttpGet]
+    public async Task<IActionResult> DetalleSucursal(int id)
+    {
+        var modelo = await CargarDetalleSucursalAsync(id);
+        return modelo is null ? NotFound() : View(modelo);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ContenidoDetalleSucursal(int id)
+    {
+        var modelo = await CargarDetalleSucursalAsync(id);
+        return modelo is null
+            ? NotFound()
+            : PartialView("_ContenidoDetalleSucursal", modelo);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ReservasPorProducto(int sucursalId, int productoId)
+    {
+        var estado = circuitos.ObtenerEstado(sucursalId);
+        if (estado != CircuitosSucursalesService.Cerrado)
+        {
+            return PartialView("_ReservasProductoSucursal", new ReservasProductoSucursalViewModel
+            {
+                SucursalId = sucursalId,
+                ProductoId = productoId,
+                EstadoSucursal = estado,
+                NoDisponible = true
+            });
+        }
+
+        var producto = await context.ProductosInventario.AsNoTracking()
+            .Where(item => item.SucursalId == sucursalId && item.ProductoId == productoId)
+            .Select(item => item.Producto)
+            .SingleOrDefaultAsync();
+        if (producto is null)
+        {
+            return NotFound();
+        }
+
+        estado = circuitos.ObtenerEstado(sucursalId);
+        if (estado != CircuitosSucursalesService.Cerrado)
+        {
+            return PartialView("_ReservasProductoSucursal", new ReservasProductoSucursalViewModel
+            {
+                SucursalId = sucursalId,
+                ProductoId = productoId,
+                Producto = producto,
+                EstadoSucursal = estado,
+                NoDisponible = true
+            });
+        }
+
+        var reservas = await (
+            from detalle in context.ReservasClientes.AsNoTracking()
+            join reserva in context.Reservas.AsNoTracking()
+                on detalle.ReservaId equals reserva.Id
+            where reserva.SucursalId == sucursalId && reserva.ProductoId == productoId
+            orderby detalle.FechaReserva descending, detalle.ReservaId descending
+            select new ReservaProductoSucursalViewModel
+            {
+                Cliente = detalle.Cliente,
+                Cantidad = detalle.Cantidad,
+                FechaReserva = new DateTimeOffset(
+                    DateTime.SpecifyKind(detalle.FechaReserva, DateTimeKind.Utc)).ToOffset(CostaRicaOffset),
+                FechaVencimiento = new DateTimeOffset(
+                    DateTime.SpecifyKind(detalle.FechaVencimiento, DateTimeKind.Utc)).ToOffset(CostaRicaOffset),
+                Estado = detalle.Resultado
+            })
+            .ToListAsync();
+
+        estado = circuitos.ObtenerEstado(sucursalId);
+        return PartialView("_ReservasProductoSucursal", new ReservasProductoSucursalViewModel
+        {
+            SucursalId = sucursalId,
+            ProductoId = productoId,
+            Producto = producto,
+            EstadoSucursal = estado,
+            NoDisponible = estado != CircuitosSucursalesService.Cerrado,
+            Reservas = estado == CircuitosSucursalesService.Cerrado ? reservas : []
+        });
+    }
+
+    private async Task<SucursalDetalleViewModel?> CargarDetalleSucursalAsync(int sucursalId)
+    {
+        var estado = circuitos.ObtenerEstado(sucursalId);
+        if (estado != CircuitosSucursalesService.Cerrado)
+        {
+            var informacion = circuitos.ObtenerInformacionSucursales([sucursalId]).SingleOrDefault();
+            return informacion is null
+                ? null
+                : new SucursalDetalleViewModel
+                {
+                    SucursalId = informacion.Id,
+                    Nombre = informacion.Nombre,
+                    Ubicacion = informacion.Ubicacion,
+                    Activa = informacion.Activa,
+                    Estado = estado,
+                    NoDisponible = true
+                };
+        }
+
+        var sucursal = await context.Sucursales.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == sucursalId);
+        if (sucursal is null)
+        {
+            return null;
+        }
+
+        estado = circuitos.ObtenerEstado(sucursalId);
+        if (estado != CircuitosSucursalesService.Cerrado)
+        {
+            return CrearDetalleSucursal(sucursal.Id, sucursal.Nombre, sucursal.Ubicacion, sucursal.Activa, estado);
+        }
+
+        var productos = await context.ProductosInventario.AsNoTracking()
+            .Where(item => item.SucursalId == sucursalId)
+            .OrderBy(item => item.Producto)
+            .Select(item => new ProductoSucursalDetalleViewModel
+            {
+                ProductoId = item.ProductoId,
+                Producto = item.Producto,
+                Categoria = item.Categoria,
+                Disponible = item.CantidadDisponible,
+                Reservada = item.CantidadReservada,
+                ExistenciaMinima = item.ExistenciaMinima
+            })
+            .ToListAsync();
+
+        estado = circuitos.ObtenerEstado(sucursalId);
+        return estado == CircuitosSucursalesService.Cerrado
+            ? CrearDetalleSucursal(sucursal.Id, sucursal.Nombre, sucursal.Ubicacion, sucursal.Activa, estado, productos)
+            : CrearDetalleSucursal(sucursal.Id, sucursal.Nombre, sucursal.Ubicacion, sucursal.Activa, estado);
+    }
+
+    private static SucursalDetalleViewModel CrearDetalleSucursal(
+        int sucursalId,
+        string nombre,
+        string ubicacion,
+        bool activa,
+        string estado,
+        IReadOnlyList<ProductoSucursalDetalleViewModel>? productos = null)
+    {
+        return new SucursalDetalleViewModel
+        {
+            SucursalId = sucursalId,
+            Nombre = nombre,
+            Ubicacion = ubicacion,
+            Activa = activa,
+            Estado = estado,
+            NoDisponible = estado != CircuitosSucursalesService.Cerrado,
+            Productos = productos ?? []
+        };
+    }
+
     private async Task<List<ArticuloConsultaViewModel>> CargarArticulosAsync(string? busqueda)
     {
         var sucursalesNoDisponibles = circuitos.ObtenerSucursalesNoDisponibles();

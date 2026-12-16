@@ -18,12 +18,15 @@
                 Agency temporarily unavailable. Our system is optimizing connection. Retrying soon.
             </span>
         </td>
+        <td>
+            <a asp-action="DetalleSucursal" asp-route-id="@sucursal.SucursalId">Ver detalle</a>
+        </td>
     </tr>
 }
 @if (!Model.Any())
 {
     <tr>
-        <td colspan="4" class="empty-state">
+        <td colspan="5" class="empty-state">
             <i class="bi bi-geo-alt" aria-hidden="true"></i>No hay sucursales registradas todavía.
         </td>
     </tr>

@@ -601,6 +601,22 @@ pre {
   font-size: .85rem;
 }
 
+.aviso-sucursal-fuera-linea {
+  padding: 1rem;
+  border: 1px solid #ECE7DD;
+  border-radius: 12px;
+  color: #8A8478;
+  background: #ECE7DD;
+}
+
+.producto-sucursal-row {
+  cursor: pointer;
+}
+
+.producto-sucursal-seleccionado > * {
+  background-color: var(--pulperia-soft-green) !important;
+}
+
 .badge-circuito {
   color: var(--pulperia-forest);
   background: var(--pulperia-soft-green);

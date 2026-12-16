@@ -12,6 +12,10 @@ $(function () {
         const recuperada = rows.toArray().some(function (element) {
             return $(element).attr("data-estado") !== "CERRADO";
         });
+        const detalle = $("#detalle-sucursal");
+        const detalleCoincide = detalle.length &&
+            String(detalle.attr("data-sucursal-id")) === String(sucursalId);
+        const estadoAnteriorDetalle = detalleCoincide ? detalle.attr("data-estado") : null;
 
         rows.each(function () {
             const row = $(this);
@@ -37,6 +41,28 @@ $(function () {
                 });
             }
         });
+
+        if (detalleCoincide) {
+            detalle.attr("data-estado", estado);
+            if (estado !== "CERRADO") {
+                detalle.html(
+                    '<div class="sucursal-fuera-linea aviso-sucursal-fuera-linea" role="status">' +
+                    unavailableMessage +
+                    "</div>");
+            } else if (estadoAnteriorDetalle !== "CERRADO") {
+                $.get(detalle.data("contenido-url"))
+                    .done(function (html) {
+                        if (detalle.attr("data-estado") === "CERRADO") {
+                            detalle.html(html);
+                        }
+                    })
+                    .fail(function () {
+                        if (detalle.attr("data-estado") === "CERRADO") {
+                            detalle.text("No se pudo actualizar el detalle de la sucursal.");
+                        }
+                    });
+            }
+        }
 
         if (estado === "CERRADO" && recuperada) {
             const sucursalBody = $("#filas-sucursales");
@@ -103,6 +129,46 @@ $(function () {
                 .removeClass("d-none")
                 .text("No se pudo actualizar la simulación. Intenta de nuevo.");
         });
+    });
+
+    $("#detalle-sucursal").on("click", ".producto-sucursal-row", function () {
+        const row = $(this);
+        const detalle = $("#detalle-sucursal");
+        const reservas = $("#reservas-producto");
+        const productoId = row.data("producto-id");
+        if (detalle.attr("data-estado") !== "CERRADO" || !reservas.length) {
+            return;
+        }
+
+        row.addClass("producto-sucursal-seleccionado")
+            .siblings(".producto-sucursal-row")
+            .removeClass("producto-sucursal-seleccionado");
+        reservas.attr("data-producto-seleccionado", productoId)
+            .html('<p class="text-secondary">Cargando reservas...</p>');
+
+        $.get(reservas.data("url"), {
+            sucursalId: detalle.data("sucursal-id"),
+            productoId: productoId
+        }).done(function (html) {
+            if (detalle.attr("data-estado") === "CERRADO" &&
+                String(reservas.attr("data-producto-seleccionado")) === String(productoId)) {
+                reservas.html(html);
+            }
+        }).fail(function (request) {
+            if (detalle.attr("data-estado") === "CERRADO" &&
+                String(reservas.attr("data-producto-seleccionado")) === String(productoId)) {
+                reservas.text(request.status === 404
+                    ? "No se encontró el producto seleccionado."
+                    : "No se pudieron cargar las reservas. Intenta de nuevo.");
+            }
+        });
+    });
+
+    $("#detalle-sucursal").on("keydown", ".producto-sucursal-row", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            $(this).trigger("click");
+        }
     });
 
     const connection = new signalR.HubConnectionBuilder()

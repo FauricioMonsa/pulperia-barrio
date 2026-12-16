@@ -1,0 +1,73 @@
+@model PulperiaBarrio.Models.SucursalDetalleViewModel
+
+@if (Model.NoDisponible)
+{
+    <div class="sucursal-fuera-linea aviso-sucursal-fuera-linea" role="status">
+        Agency temporarily unavailable. Our system is optimizing connection. Retrying soon.
+    </div>
+}
+else
+{
+    <section class="card mb-4">
+        <div class="card-body">
+            <h2 class="h4">@Model.Nombre</h2>
+            <p class="mb-2"><strong>Ubicación:</strong> @Model.Ubicacion</p>
+            <p class="mb-2">
+                <strong>Estado:</strong>
+                <span class="badge badge-status-@(Model.Activa ? "activa" : "inactiva")">
+                    @(Model.Activa ? "Activa" : "Inactiva")
+                </span>
+            </p>
+            <p class="mb-0">
+                <strong>Conexión:</strong>
+                <span class="badge badge-circuito">@Model.Estado</span>
+            </p>
+        </div>
+    </section>
+
+    @if (Model.Productos.Count == 0)
+    {
+        <div class="alert alert-info" role="status">Esta sucursal no tiene inventario</div>
+    }
+    else
+    {
+        <section class="mb-4">
+            <h2 class="h3 section-title">Productos</h2>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Categoría</th>
+                            <th>Disponible</th>
+                            <th>Reservada</th>
+                            <th>Existencia mínima</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var producto in Model.Productos)
+                        {
+                            <tr class="producto-sucursal-row"
+                                data-producto-id="@producto.ProductoId"
+                                tabindex="0"
+                                aria-label="Ver reservas de @producto.Producto">
+                                <td>@producto.Producto</td>
+                                <td>@producto.Categoria</td>
+                                <td>@producto.Disponible</td>
+                                <td>@producto.Reservada</td>
+                                <td>@producto.ExistenciaMinima</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="reservas-producto"
+                 data-sucursal-id="@Model.SucursalId"
+                 data-url="@Url.Action("ReservasPorProducto")"
+                 aria-live="polite">
+            <p class="text-secondary">Selecciona un producto para consultar sus reservas.</p>
+        </section>
+    }
+}

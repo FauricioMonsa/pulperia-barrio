@@ -1,0 +1,45 @@
+@using System.Globalization
+@model PulperiaBarrio.Models.ReservasProductoSucursalViewModel
+
+@if (Model.NoDisponible)
+{
+    <div class="sucursal-fuera-linea aviso-sucursal-fuera-linea" role="status">
+        Agency temporarily unavailable. Our system is optimizing connection. Retrying soon.
+    </div>
+}
+else
+{
+    <h2 class="h3 section-title">Reservas de @Model.Producto</h2>
+    @if (Model.Reservas.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No hay reservas registradas para este producto en la sucursal.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Cantidad</th>
+                        <th>Fecha de reserva (Costa Rica)</th>
+                        <th>Vencimiento (Costa Rica)</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reserva in Model.Reservas)
+                    {
+                        <tr>
+                            <td>@reserva.Cliente</td>
+                            <td>@reserva.Cantidad</td>
+                            <td>@reserva.FechaReserva.ToString("dd/MM/yyyy HH:mm", CultureInfo.GetCultureInfo("es-CR"))</td>
+                            <td>@reserva.FechaVencimiento.ToString("dd/MM/yyyy HH:mm", CultureInfo.GetCultureInfo("es-CR"))</td>
+                            <td>@reserva.Estado</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

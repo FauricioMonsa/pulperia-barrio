@@ -6,7 +6,7 @@
     var enProcesos = controladorActual is "Ingresos" or "Reservas" or "Compras" or "Simulacion";
     var enConsultas = controladorActual == "Consultas";
     var enEstadoSucursales = controladorActual == "Simulacion" ||
-        (controladorActual == "Consultas" && (accionActual is "Sucursales" or "Articulos"));
+        (controladorActual == "Consultas" && (accionActual is "Sucursales" or "Articulos" or "DetalleSucursal"));
 }
 <html lang="es">
 <head>

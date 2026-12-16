@@ -1,0 +1,29 @@
+@model PulperiaBarrio.Models.SucursalDetalleViewModel
+
+@{
+    ViewData["Title"] = $"Detalle de {Model.Nombre}";
+}
+
+<nav aria-label="Recorrido de navegación">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Sucursales">Consultas</a></li>
+        <li class="breadcrumb-item"><a asp-action="Sucursales">Sucursales</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Nombre</li>
+    </ol>
+</nav>
+
+<div class="page-heading d-flex justify-content-between align-items-center">
+    <div>
+        <h1>Detalle de sucursal</h1>
+        <p>Inventario y reservas de la sucursal.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Sucursales">Volver</a>
+</div>
+
+<div id="detalle-sucursal"
+     data-sucursal-id="@Model.SucursalId"
+     data-estado="@Model.Estado"
+     data-contenido-url="@Url.Action("ContenidoDetalleSucursal", new { id = Model.SucursalId })"
+     aria-live="polite">
+    @await Html.PartialAsync("_ContenidoDetalleSucursal", Model)
+</div>
