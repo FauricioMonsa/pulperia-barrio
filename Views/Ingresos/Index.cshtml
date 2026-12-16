@@ -1,0 +1,97 @@
+@model PulperiaBarrio.Models.IngresoInventarioFormularioViewModel
+
+@{
+    ViewData["Title"] = "Ingresos de inventario";
+}
+
+<div class="page-heading">
+    <h1>Ingresos de inventario</h1>
+    <p>Registra entradas de productos en una sucursal.</p>
+</div>
+
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status">
+        <span>
+            @mensaje
+            @if (TempData["DisponibleActual"] is string disponible)
+            {
+                <strong> Disponible actual: @disponible unidades.</strong>
+            }
+        </span>
+    </div>
+}
+
+@if (ViewData["ErrorTrigger"] is string errorTrigger)
+{
+    <div class="alert alert-danger" role="alert">@errorTrigger</div>
+}
+
+<div class="form-card mb-4">
+    <form asp-action="Registrar" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="SucursalId" class="form-label">Sucursal</label>
+            <select asp-for="SucursalId" asp-items="Model.Sucursales" class="form-select">
+                <option value="">Selecciona una sucursal</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ProductoId" class="form-label">Producto</label>
+            <select asp-for="ProductoId" asp-items="Model.Productos" class="form-select">
+                <option value="">Selecciona un producto</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Cantidad" class="form-label">Cantidad</label>
+            <input asp-for="Cantidad" type="number" min="1" step="1" class="form-control" />
+            <span asp-validation-for="Cantidad" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Registrar ingreso
+        </button>
+    </form>
+</div>
+
+<section>
+    <h2 class="h3 section-title">Últimos ingresos</h2>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Fecha (Costa Rica)</th>
+                    <th>Sucursal</th>
+                    <th>Producto</th>
+                    <th>Cantidad ingresada</th>
+                    <th>Disponible actual</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ingreso in Model.UltimosIngresos)
+                {
+                    <tr>
+                        <td>@ingreso.Fecha.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@ingreso.Sucursal</td>
+                        <td>@ingreso.Producto</td>
+                        <td>@ingreso.Cantidad</td>
+                        <td>@ingreso.DisponibleActual</td>
+                    </tr>
+                }
+                @if (Model.UltimosIngresos.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            <i class="bi bi-box-seam" aria-hidden="true"></i>
+                            Todavía no hay ingresos registrados.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

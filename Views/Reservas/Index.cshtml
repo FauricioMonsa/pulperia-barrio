@@ -1,0 +1,120 @@
+@model PulperiaBarrio.Models.ReservaFormularioViewModel
+
+@{
+    ViewData["Title"] = "Crear reserva";
+}
+
+<div class="page-heading">
+    <h1>Crear reserva</h1>
+    <p>El inventario y los límites se validan al guardar.</p>
+</div>
+
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status">
+        <span>
+            @mensaje
+            @if (TempData["Vencimiento"] is string vencimiento)
+            {
+                <strong> Vence el @vencimiento (hora de Costa Rica).</strong>
+            }
+        </span>
+    </div>
+}
+
+@if (ViewData["ErrorTrigger"] is string errorTrigger)
+{
+    <div class="alert alert-danger" role="alert">@errorTrigger</div>
+}
+
+<div id="errorProductos" class="alert alert-danger d-none" role="alert"></div>
+
+<div class="form-card">
+    <form asp-action="Crear" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="ClienteId" class="form-label">Cliente</label>
+            <select asp-for="ClienteId" asp-items="Model.Clientes" class="form-select">
+                <option value="">Selecciona un cliente</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="SucursalId" class="form-label">Sucursal</label>
+            <select asp-for="SucursalId" asp-items="Model.Sucursales" class="form-select">
+                <option value="">Selecciona una sucursal</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ProductoId" class="form-label">Producto</label>
+            <select asp-for="ProductoId" asp-items="Model.Productos" class="form-select" disabled="@(Model.SucursalId is null)">
+                <option value="">Selecciona primero una sucursal</option>
+            </select>
+            <div class="form-text">La lista muestra disponibilidad, máximo por cliente y horas de reserva.</div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Cantidad" class="form-label">Cantidad</label>
+            <input asp-for="Cantidad" type="number" min="1" step="1" class="form-control" />
+            <span asp-validation-for="Cantidad" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-bookmark-plus me-1" aria-hidden="true"></i>Crear reserva
+        </button>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            const sucursal = $("#SucursalId");
+            const producto = $("#ProductoId");
+            const error = $("#errorProductos");
+            const url = '@Url.Action("ProductosPorSucursal", "Reservas")';
+            const productoSeleccionado = "@Model.ProductoId";
+
+            function cargarProductos(seleccionado) {
+                producto.empty().append(new Option("Cargando productos...", ""));
+                producto.prop("disabled", true);
+                error.addClass("d-none").text("");
+
+                if (!sucursal.val()) {
+                    producto.empty().append(new Option("Selecciona primero una sucursal", ""));
+                    return;
+                }
+
+                $.getJSON(url, { sucursalId: sucursal.val() })
+                    .done(function (productos) {
+                        producto.empty().append(new Option("Selecciona un producto", ""));
+                        productos.forEach(function (item) {
+                            const texto = `${item.nombre} — Disponible: ${item.disponible} | Máximo por cliente: ${item.maximoPorCliente} | Reserva: ${item.horasReserva} h`;
+                            const opcion = new Option(texto, item.productoId);
+                            opcion.selected = String(item.productoId) === String(seleccionado);
+                            producto.append(opcion);
+                        });
+                        if (productos.length === 0) {
+                            producto.empty().append(new Option("No hay productos con inventario en esta sucursal", ""));
+                        } else {
+                            producto.prop("disabled", false);
+                        }
+                    })
+                    .fail(function () {
+                        producto.empty().append(new Option("No se pudieron cargar los productos", ""));
+                        error.removeClass("d-none").text("No se pudieron cargar los productos de la sucursal. Intenta de nuevo.");
+                    });
+            }
+
+            sucursal.on("change", function () {
+                cargarProductos("");
+            });
+
+            if (sucursal.val()) {
+                cargarProductos(productoSeleccionado);
+            }
+        });
+    </script>
+}

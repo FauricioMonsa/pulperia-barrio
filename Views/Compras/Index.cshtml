@@ -1,0 +1,123 @@
+@model PulperiaBarrio.Models.ComprasIndexViewModel
+
+@{
+    ViewData["Title"] = "Registrar compras";
+}
+
+<div class="page-heading">
+    <h1>Registrar compras</h1>
+    <p>Marca como compradas las reservas vigentes de un cliente.</p>
+</div>
+
+<div id="mensajeCompra" class="alert d-none" role="status" aria-live="polite"></div>
+
+<form asp-action="Index" method="get" class="row g-2 mb-4 search-form">
+    <div class="col-sm-8 col-md-6">
+        <label for="clienteId" class="form-label">Cliente</label>
+        <select id="clienteId" name="clienteId" class="form-select">
+            <option value="">Selecciona un cliente</option>
+            @foreach (var cliente in Model.Clientes)
+            {
+                <option value="@cliente.Value" selected="@cliente.Selected">@cliente.Text</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto align-self-end">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-search me-1" aria-hidden="true"></i>Buscar reservas
+        </button>
+    </div>
+</form>
+
+@if (Model.ClienteId is not null)
+{
+    <form id="tokenAntiforgery" class="d-none">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Sucursal</th>
+                    <th>Cantidad</th>
+                    <th>Vencimiento (Costa Rica)</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var reserva in Model.Reservas)
+                {
+                    <tr id="reserva-@reserva.ReservaId">
+                        <td>@reserva.Producto</td>
+                        <td>@reserva.Sucursal</td>
+                        <td>@reserva.Cantidad</td>
+                        <td>@reserva.FechaVencimiento.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><span class="badge badge-status-reservado">RESERVADO</span></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-primary js-comprar-reserva"
+                                    data-id="@reserva.ReservaId">
+                                <i class="bi bi-bag-check me-1" aria-hidden="true"></i>Comprar
+                            </button>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Reservas.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            <i class="bi bi-receipt" aria-hidden="true"></i>
+                            Este cliente no tiene reservas pendientes y vigentes.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(function () {
+            const mensaje = $("#mensajeCompra");
+
+            $(".js-comprar-reserva").on("click", function () {
+                const boton = $(this);
+                const reservaId = boton.data("id");
+                boton.prop("disabled", true);
+
+                $.ajax({
+                    url: '@Url.Action("Comprar", "Compras")',
+                    method: "POST",
+                    data: {
+                        reservaId: reservaId,
+                        __RequestVerificationToken: $("#tokenAntiforgery input[name='__RequestVerificationToken']").val()
+                    }
+                }).done(function (respuesta) {
+                    $(`#reserva-${reservaId}`).remove();
+                    mensaje.removeClass("d-none alert-danger").addClass("alert-success")
+                        .text(respuesta.mensaje);
+                    if ($("tbody tr").length === 0) {
+                        $("tbody").append(
+                            $("<tr>").append(
+                                $("<td>", {
+                                    colspan: 6,
+                                    class: "empty-state",
+                                    text: "Este cliente no tiene reservas pendientes y vigentes."
+                                }).prepend($("<i>", { class: "bi bi-receipt", "aria-hidden": "true" }))
+                            )
+                        );
+                    }
+                }).fail(function (respuesta) {
+                    const texto = respuesta.responseJSON?.mensaje
+                        || "No se pudo registrar la compra.";
+                    mensaje.removeClass("d-none alert-success").addClass("alert-danger")
+                        .text(texto);
+                    boton.prop("disabled", false);
+                });
+            });
+        });
+    </script>
+}

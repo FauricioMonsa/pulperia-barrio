@@ -11,6 +11,10 @@ public class PulperiaBarrioContext(DbContextOptions<PulperiaBarrioContext> optio
 
     public DbSet<Producto> Productos => Set<Producto>();
 
+    public DbSet<IngresoInventario> IngresosInventario => Set<IngresoInventario>();
+
+    public DbSet<Reserva> Reservas => Set<Reserva>();
+
     public DbSet<ProductoInventarioView> ProductosInventario => Set<ProductoInventarioView>();
 
     public DbSet<ReservaClienteView> ReservasClientes => Set<ReservaClienteView>();
@@ -20,6 +24,18 @@ public class PulperiaBarrioContext(DbContextOptions<PulperiaBarrioContext> optio
         modelBuilder.Entity<Producto>()
             .Property(producto => producto.Atributos)
             .HasColumnType("jsonb");
+
+        modelBuilder.Entity<IngresoInventario>()
+            .Property(ingreso => ingreso.Fecha)
+            .HasDefaultValueSql("now()");
+
+        modelBuilder.Entity<Reserva>(entity =>
+        {
+            entity.Property(reserva => reserva.FechaReserva)
+                .HasDefaultValueSql("now()");
+            entity.Property(reserva => reserva.FechaVencimiento)
+                .ValueGeneratedNever();
+        });
 
         modelBuilder.Entity<ProductoInventarioView>(entity =>
         {
