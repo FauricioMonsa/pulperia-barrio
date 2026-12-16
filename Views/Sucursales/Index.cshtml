@@ -4,9 +4,9 @@
     ViewData["Title"] = "Sucursales";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="page-heading d-flex justify-content-between align-items-center">
     <h1>Sucursales</h1>
-    <a class="btn btn-primary" asp-action="Crear">Nueva sucursal</a>
+    <a class="btn btn-primary" asp-action="Crear"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva sucursal</a>
 </div>
 
 <div id="mensaje" class="alert d-none" role="alert" aria-live="polite"></div>
@@ -16,7 +16,7 @@
     <div class="alert alert-success" role="alert">@mensaje</div>
 }
 
-<form asp-action="Index" method="get" class="row g-2 mb-3">
+<form asp-action="Index" method="get" class="row g-2 mb-3 search-form">
     <div class="col-sm-8 col-md-6">
         <label for="busqueda" class="visually-hidden">Buscar por nombre</label>
         <input id="busqueda" name="busqueda" value="@ViewData["Busqueda"]"
@@ -33,7 +33,7 @@
 </form>
 
 <div class="table-responsive">
-    <table class="table table-striped align-middle">
+    <table class="table table-striped table-hover align-middle">
         <thead>
             <tr>
                 <th>Nombre</th>
@@ -48,19 +48,19 @@
                 <tr id="sucursal-@sucursal.Id">
                     <td>@sucursal.Nombre</td>
                     <td>@sucursal.Ubicacion</td>
-                    <td>@(sucursal.Activa ? "Activa" : "Inactiva")</td>
+                    <td><span class="badge badge-status-@(sucursal.Activa ? "activa" : "inactiva")">@(sucursal.Activa ? "Activa" : "Inactiva")</span></td>
                     <td class="text-end">
                         <a class="btn btn-sm btn-outline-primary"
-                           asp-action="Editar" asp-route-id="@sucursal.Id">Editar</a>
+                           asp-action="Editar" asp-route-id="@sucursal.Id"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Editar</a>
                         <button type="button" class="btn btn-sm btn-outline-danger js-eliminar-sucursal"
-                                data-id="@sucursal.Id" data-nombre="@sucursal.Nombre">Eliminar</button>
+                                data-id="@sucursal.Id" data-nombre="@sucursal.Nombre"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Eliminar</button>
                     </td>
                 </tr>
             }
             @if (!Model.Any())
             {
                 <tr>
-                    <td colspan="4" class="text-center text-muted">No se encontraron sucursales.</td>
+                    <td colspan="4" class="empty-state"><i class="bi bi-geo-alt" aria-hidden="true"></i>No encontramos sucursales con estos datos.</td>
                 </tr>
             }
         </tbody>

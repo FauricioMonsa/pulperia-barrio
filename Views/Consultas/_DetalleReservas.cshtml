@@ -1,6 +1,6 @@
 @model PulperiaBarrio.Models.ClienteReservasViewModel
 
-<section class="mt-4">
+<section class="content-panel mt-4 p-3 p-md-4">
     <h2 class="h4">Reservas de @Model.NombreCliente</h2>
     @if (Model.Reservas.Count == 0)
     {
@@ -26,10 +26,10 @@
                         var resultado = reserva.Resultado.ToUpperInvariant();
                         var color = resultado switch
                         {
-                            "RESERVADO" => "primary",
-                            "COMPRADO" => "success",
-                            "CANCELADO" => "danger",
-                            _ => "secondary"
+                            "RESERVADO" => "badge-status-reservado",
+                            "COMPRADO" => "badge-status-comprado",
+                            "CANCELADO" => "badge-status-cancelado",
+                            _ => "badge-status-inactiva"
                         };
                         <tr>
                             <td>@reserva.Producto</td>
@@ -37,7 +37,7 @@
                             <td>@reserva.Cantidad</td>
                             <td>@reserva.FechaReserva.ToString("dd/MM/yyyy HH:mm")</td>
                             <td>@reserva.FechaVencimiento.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td><span class="badge bg-@color">@reserva.Resultado</span></td>
+                            <td><span class="badge @color">@reserva.Resultado</span></td>
                         </tr>
                     }
                 </tbody>
