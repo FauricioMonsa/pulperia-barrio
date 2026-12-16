@@ -1,0 +1,126 @@
+@model PulperiaBarrio.Models.CancelacionViewModel
+
+@{
+    ViewData["Title"] = "Cancelación automática";
+}
+
+<div class="page-heading">
+    <h1>Cancelación automática</h1>
+    <p>Estado del proceso calendarizado y clientes penalizados actualmente.</p>
+</div>
+
+<div id="errorActualizacion" class="alert alert-warning d-none" role="status">
+    No se pudo actualizar el estado. Se volverá a intentar automáticamente.
+</div>
+
+<section class="row g-3 mb-4" aria-label="Resumen de cancelaciones">
+    <div class="col-md-4">
+        <article class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 text-secondary">Última ejecución</h2>
+                <p id="ultimaEjecucion" class="h5 mb-0">
+                    @(Model.UltimaEjecucion?.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm:ss") ?? "Aún no se ha ejecutado")
+                </p>
+            </div>
+        </article>
+    </div>
+    <div class="col-md-4">
+        <article class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 text-secondary">Canceladas en la última ejecución</h2>
+                <p id="cantidadCancelada" class="h3 mb-0">@Model.CantidadCancelada</p>
+            </div>
+        </article>
+    </div>
+    <div class="col-md-4">
+        <article class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 text-secondary">Total cancelado desde el inicio</h2>
+                <p id="totalAcumulado" class="h3 mb-0">@Model.TotalAcumulado</p>
+            </div>
+        </article>
+    </div>
+</section>
+
+<section>
+    <h2 class="h3 section-title">Clientes penalizados actualmente</h2>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Penalizado hasta (Costa Rica)</th>
+                </tr>
+            </thead>
+            <tbody id="clientesPenalizados">
+                @foreach (var cliente in Model.ClientesPenalizados)
+                {
+                    <tr>
+                        <td>@cliente.Nombre</td>
+                        <td>@cliente.BaneadoHasta.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                }
+                @if (Model.ClientesPenalizados.Count == 0)
+                {
+                    <tr>
+                        <td colspan="2" class="empty-state">
+                            <i class="bi bi-emoji-smile" aria-hidden="true"></i>
+                            No hay clientes penalizados actualmente.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $(function () {
+            const url = '@Url.Action("Estado", "Cancelacion")';
+            const clientes = $("#clientesPenalizados");
+            const error = $("#errorActualizacion");
+
+            function actualizarEstado() {
+                $.getJSON(url)
+                    .done(function (estado) {
+                        $("#ultimaEjecucion").text(estado.ultimaEjecucion || "Aún no se ha ejecutado");
+                        $("#cantidadCancelada").text(estado.cantidadCancelada);
+                        $("#totalAcumulado").text(estado.totalAcumulado);
+
+                        clientes.empty();
+                        if (estado.clientesPenalizados.length === 0) {
+                            const celda = $("<td>", {
+                                colspan: 2,
+                                class: "empty-state"
+                            }).append(
+                                $("<i>", {
+                                    class: "bi bi-emoji-smile",
+                                    "aria-hidden": "true"
+                                }),
+                                document.createTextNode("No hay clientes penalizados actualmente.")
+                            );
+                            clientes.append($("<tr>").append(celda));
+                        } else {
+                            estado.clientesPenalizados.forEach(function (cliente) {
+                                clientes.append(
+                                    $("<tr>").append(
+                                        $("<td>").text(cliente.nombre),
+                                        $("<td>").text(cliente.baneadoHasta)
+                                    )
+                                );
+                            });
+                        }
+
+                        error.addClass("d-none");
+                    })
+                    .fail(function () {
+                        error.removeClass("d-none");
+                    });
+            }
+
+            actualizarEstado();
+            window.setInterval(actualizarEstado, 10000);
+        });
+    </script>
+}

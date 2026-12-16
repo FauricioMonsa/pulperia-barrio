@@ -49,12 +49,13 @@
                             </ul>
                         </li>
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle @(enProcesos ? "active" : "")" href="#" role="button"
+                            <a class="nav-link dropdown-toggle @(enProcesos || controladorActual == "Cancelacion" ? "active" : "")" href="#" role="button"
                                data-bs-toggle="dropdown" aria-expanded="false">Procesos</a>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a class="dropdown-item @(controladorActual == "Ingresos" ? "active" : "")" asp-controller="Ingresos" asp-action="Index">Ingresos de inventario</a></li>
                                 <li><a class="dropdown-item @(controladorActual == "Reservas" ? "active" : "")" asp-controller="Reservas" asp-action="Index">Reservas</a></li>
                                 <li><a class="dropdown-item @(controladorActual == "Compras" ? "active" : "")" asp-controller="Compras" asp-action="Index">Registrar compras</a></li>
+                                <li><a class="dropdown-item @(controladorActual == "Cancelacion" ? "active" : "")" asp-controller="Cancelacion" asp-action="Index">Cancelación automática</a></li>
                             </ul>
                         </li>
                         <li class="nav-item dropdown">

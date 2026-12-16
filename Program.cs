@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using PulperiaBarrio.Data;
+using PulperiaBarrio.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,8 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' was not found.");
 builder.Services.AddDbContext<PulperiaBarrioContext>(options =>
     options.UseNpgsql(connectionString));
+builder.Services.AddSingleton<EstadoCancelacion>();
+builder.Services.AddHostedService<CancelacionReservasService>();
 
 var app = builder.Build();
 
