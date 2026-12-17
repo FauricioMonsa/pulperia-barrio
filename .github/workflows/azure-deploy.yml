@@ -1,0 +1,44 @@
+﻿name: CI/CD - Pulperia Barrio
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  APP_NAME: pulperia-faks
+  PROJECT: PulperiaBarrio.csproj
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restaurar
+        run: dotnet restore ${{ env.PROJECT }}
+      - name: Compilar
+        run: dotnet build ${{ env.PROJECT }} -c Release --no-restore
+      - name: Publicar
+        run: dotnet publish ${{ env.PROJECT }} -c Release --no-build -o ${{ github.workspace }}/publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: ${{ github.workspace }}/publish
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: publish
+      - name: Desplegar en Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.APP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publish
